@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: half-page-pdf-converter
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+    # Optional (paid plans only): mount a Persistent Disk to keep SQLite history across deploys.
+    # disk:
+    #   name: pdf-converter-data
+    #   mountPath: /data
+    #   sizeGB: 1
+    # Then also add envVar: DATA_DIR=/data

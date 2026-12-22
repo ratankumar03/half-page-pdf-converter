@@ -1,0 +1,12 @@
+node_modules/
+dist/
+uploads/*
+!uploads/.gitkeep
+converted/*
+!converted/.gitkeep
+database/*.sqlite
+database/*.sqlite-*
+!database/.gitkeep
+.env
+.DS_Store
+*.log

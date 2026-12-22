@@ -1,0 +1,7 @@
+node_modules
+uploads/*
+converted/*
+database/*.sqlite*
+.git
+.env
+*.log
