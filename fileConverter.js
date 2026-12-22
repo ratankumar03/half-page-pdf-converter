@@ -348,7 +348,7 @@ async function generatePdfFromImage(buffer, filename) {
 async function generatePdfFromStructured(data, title) {
   const doc = await PDFDocument.create();
   doc.setTitle(title || 'Converted Document');
-  doc.setProducer('Half Page PDF Converter (Developed by Ratan Kumar Majhi)');
+  doc.setProducer('Half Page PDF Converter (Developed by Ratan Kumar Majhi (Leather Junction))');
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);

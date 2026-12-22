@@ -1065,7 +1065,7 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
 
   const outPdf = await PDFDocument.create();
   outPdf.setTitle(options.filename ? `${options.filename} (Half-Page A4)` : 'Compact Half-Page PDF');
-  outPdf.setProducer('Half Page PDF Converter (Developed by Ratan Kumar Majhi)');
+  outPdf.setProducer('Half Page PDF Converter (Developed by Ratan Kumar Majhi (Leather Junction))');
   outPdf.setCreator('Half Page PDF Converter');
 
   const warnings = [];

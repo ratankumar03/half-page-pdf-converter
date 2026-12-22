@@ -4,7 +4,7 @@ A modern single-folder web application that automatically compacts full-page PDF
 
 Also includes a built-in **Universal File Converter** (accessible right from the header) to convert between **PDF, Word (.docx), Excel (.xlsx), CSV (.csv), and Images (.png / .jpg)**.
 
-**Developed by Ratan Kumar Majhi**
+**Developed by Ratan Kumar Majhi (Leather Junction)**
 
 ## Tech Stack
 

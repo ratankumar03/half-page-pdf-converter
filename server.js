@@ -455,7 +455,7 @@ async function startServer() {
     const displayHost = HOST === '0.0.0.0' ? 'localhost' : HOST;
     console.log('');
     console.log('====================================================');
-    console.log('  Half Page PDF Converter (Developed by Ratan Kumar Majhi)');
+    console.log('  Half Page PDF Converter (Developed by Ratan Kumar Majhi (Leather Junction))');
     console.log(`  URL: http://${displayHost}:${PORT}`);
     console.log(`  Mode: ${isDev ? 'Development (Vite HMR)' : 'Production'}`);
     console.log('  Database: SQLite (database/app.sqlite)');

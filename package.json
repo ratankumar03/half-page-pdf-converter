@@ -1,7 +1,7 @@
 {
   "name": "half-page-pdf-converter",
   "version": "1.0.0",
-  "description": "Half Page PDF Converter - Compact full-page PDFs into the upper half of A4 while preserving exact text size, tables, and borders. Developed by Ratan Kumar Majhi.",
+  "description": "Half Page PDF Converter - Compact full-page PDFs into the upper half of A4 while preserving exact text size, tables, and borders. Developed by Ratan Kumar Majhi (Leather Junction).",
   "private": true,
   "type": "module",
   "engines": {

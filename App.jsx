@@ -1416,7 +1416,7 @@ export default function App() {
       <footer className="footer">
         <div className="container footer-inner">
           <div className="footer-dev">
-            Developed by <span>Ratan Kumar Majhi</span>
+            Developed by <span>Ratan Kumar Majhi (Leather Junction)</span>
           </div>
           <div className="footer-stack">
             Half Page PDF Converter · React · Node.js · SQLite · pdf-lib · pdfjs-dist
