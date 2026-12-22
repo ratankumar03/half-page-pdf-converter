@@ -462,7 +462,7 @@ export default function App() {
         previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 150);
     } catch {
-      setError('Could not connect to the conversion server. Make sure the Node.js server is running.');
+      setError('Could not connect to the conversion server. Please try again in a moment.');
     } finally {
       setIsConverting(false);
     }
@@ -580,7 +580,7 @@ export default function App() {
 
             <span className={`status-pill ${health.ok ? '' : 'offline'}`}>
               <span className="status-dot" />
-              {health.ok ? 'SQLite Ready' : health.checked ? 'Server Offline' : 'Connecting…'}
+              {health.ok ? 'Online' : health.checked ? 'Server Offline' : 'Connecting…'}
             </span>
           </nav>
         </div>
@@ -620,7 +620,7 @@ export default function App() {
                 <FileCheck2 size={14} /> Bottom Half Completely Blank
               </span>
               <span className="feature-chip chip-violet">
-                <History size={14} /> SQLite Conversion History
+                <History size={14} /> Conversion History
               </span>
             </div>
           </div>
@@ -1020,7 +1020,7 @@ export default function App() {
                   <div className="download-banner-info">
                     <h3>{conversionResult.converted_filename}</h3>
                     <p>
-                      A4 PDF · Upper half compacted · Bottom half completely blank · Saved to SQLite history
+                      A4 PDF · Upper half compacted · Bottom half completely blank · Saved to history
                     </p>
                   </div>
                   <div className="download-actions">
@@ -1213,7 +1213,7 @@ export default function App() {
                     Conversion History
                   </h2>
                   <p className="card-subtitle">
-                    Stored in local SQLite database ({historyTotal}{' '}
+                    Recent conversion records ({historyTotal}{' '}
                     {historyTotal === 1 ? 'record' : 'records'})
                   </p>
                 </div>
@@ -1419,7 +1419,7 @@ export default function App() {
             Developed by <span>Ratan Kumar Majhi (Leather Junction)</span>
           </div>
           <div className="footer-stack">
-            Half Page PDF Converter · React · Node.js · SQLite · pdf-lib · pdfjs-dist
+            © 2026 Half Page PDF Converter
           </div>
         </div>
       </footer>
