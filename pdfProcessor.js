@@ -1088,7 +1088,7 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
     ? Math.max(1, Math.min(20, Number(options.topMarginMm)))
     : DEFAULT_TOP_MARGIN / MM_TO_PT;
   const topMarginPt = topMarginMm * MM_TO_PT;
-  const allowScaleIfNeeded = Boolean(options.allowScaleIfNeeded);
+  const allowScaleIfNeeded = options.allowScaleIfNeeded !== false;
 
   let targetHeightPt = HALF_A4_HEIGHT;
   if (Number.isFinite(rawMm) && rawMm > 0) {
@@ -1131,14 +1131,15 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
         );
       }
 
-      // Optional user-approved proportional scale ONLY if target height cannot be achieved by blank-space removal alone
+      // Optional smart proportional scale: ONLY triggers when content STILL exceeds target height
+      // after removing all blank vertical spaces. Leaves font size at 100% whenever it already fits!
       let scaleFactor = 1;
-      const availableContentPt = Math.max(20, targetHeightPt - topMarginPt - 2);
+      const availableContentPt = Math.max(20, targetHeightPt - topMarginPt - 8);
       if (!plan.isEmpty && plan.compactedHeight > availableContentPt && allowScaleIfNeeded) {
-        scaleFactor = Math.max(0.25, availableContentPt / plan.compactedHeight);
+        scaleFactor = Math.max(0.2, availableContentPt / plan.compactedHeight);
         allFontSizesPreserved = false;
         warnings.push(
-          `Page ${i + 1} required proportional scaling to ${(scaleFactor * 100).toFixed(0)}% (after removing all blank space) to fit within ${targetHeightMm} mm (${targetHeightPercent}% of A4). All text and content remain 100% identical.`
+          `Page ${i + 1} was packed too full to fit inside ${targetHeightMm} mm (${targetHeightPercent}% of A4) by blank-space removal alone, so text was automatically scaled to ${(scaleFactor * 100).toFixed(0)}% to stay strictly above the ${targetHeightPercent}% line. All content remains 100% identical.`
         );
       }
 

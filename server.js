@@ -207,7 +207,7 @@ async function startServer() {
             ? req.body.spacing_mode
             : 'balanced',
           topMarginMm: req.body?.top_margin_mm ? Number(req.body.top_margin_mm) : undefined,
-          allowScaleIfNeeded: req.body?.allow_scale_if_needed === 'true',
+          allowScaleIfNeeded: req.body?.allow_scale_if_needed !== 'false',
         };
 
         const result = await compactPdfToHalfA4(inputBuffer, convertOpts);

@@ -275,7 +275,7 @@ export default function App() {
   const [targetPercent, setTargetPercent] = useState(50);
   const [spacingMode, setSpacingMode] = useState('balanced');
   const [topMarginMm, setTopMarginMm] = useState(4);
-  const [allowScaleIfNeeded, setAllowScaleIfNeeded] = useState(false);
+  const [allowScaleIfNeeded, setAllowScaleIfNeeded] = useState(true);
 
   const targetMm = Number(((A4_HEIGHT_MM * targetPercent) / 100).toFixed(1));
 
@@ -861,8 +861,8 @@ export default function App() {
                           onChange={(e) => setAllowScaleIfNeeded(e.target.checked)}
                         />
                         <span>
-                          <strong>Allow proportional fit</strong> only if content cannot fit by blank-space removal
-                          alone (all text & content stay 100% identical)
+                          <strong>Auto-fit text only if content overflows</strong> the selected target line (keeps 100%
+                          original font size whenever blank-space removal is enough; never changes content)
                         </span>
                       </label>
 
@@ -873,7 +873,7 @@ export default function App() {
                           setTargetPercent(50);
                           setSpacingMode('balanced');
                           setTopMarginMm(4);
-                          setAllowScaleIfNeeded(false);
+                          setAllowScaleIfNeeded(true);
                         }}
                       >
                         <RotateCcw size={14} />
@@ -892,7 +892,9 @@ export default function App() {
                   </span>
                   <span className="option-tag">
                     <CheckCircle2 size={15} color="#059669" />
-                    {allowScaleIfNeeded ? 'Exact content (auto-fit enabled)' : 'Exact font size locked'}
+                    {allowScaleIfNeeded
+                      ? 'Auto-fit only if taller than target'
+                      : 'Exact font size locked'}
                   </span>
                 </div>
 
