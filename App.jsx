@@ -1186,7 +1186,36 @@ export default function App() {
               <div className="preview-panel">
                 <div className="preview-panel-head">
                   <span className="preview-panel-title">Converted Compact PDF</span>
-                  <span className="preview-tag conv">After</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {conversionResult?.history_id && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          title="Open full preview"
+                          onClick={() =>
+                            setModalPreview({
+                              title: conversionResult.converted_filename,
+                              url: `/api/preview/${conversionResult.history_id}`,
+                              downloadUrl: `/api/download/${conversionResult.history_id}`,
+                            })
+                          }
+                        >
+                          <Eye size={14} />
+                          Preview
+                        </button>
+                        <a
+                          href={`/api/download/${conversionResult.history_id}`}
+                          className="btn btn-primary btn-sm"
+                          download={conversionResult.converted_filename}
+                        >
+                          <Download size={14} />
+                          Download
+                        </a>
+                      </>
+                    )}
+                    <span className="preview-tag conv">After</span>
+                  </div>
                 </div>
                 <div className="preview-canvas-area">
                   <PdfCanvasViewer
