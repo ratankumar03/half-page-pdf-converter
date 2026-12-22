@@ -576,7 +576,7 @@ function getDecodedPageContentStream(pdfDoc, srcPage) {
   return parts.join('\n');
 }
 
-function tryRewriteContentStream(srcDoc, srcPage, pageTopPdf, mapScreenY, offsetX, topMarginPt = DEFAULT_TOP_MARGIN, scaleFactor = 1) {
+function tryRewriteContentStream(srcDoc, srcPage, pageTopPdf, mapScreenY, offsetX, topMarginPt = DEFAULT_TOP_MARGIN, scaleX = 1, scaleY = 1) {
   // Refuse rewrite if page has Form XObjects (which could contain nested positioned text)
   const resources = srcPage.node.Resources();
   if (resources) {
@@ -614,14 +614,16 @@ function tryRewriteContentStream(srcDoc, srcPage, pageTopPdf, mapScreenY, offset
     return applyMat(inv, px, newPy);
   };
 
-  // Outer transform: optional uniform scale anchored at top-center of A4, plus alignment
-  const s = scaleFactor;
+  // Outer transform: full width (scaleX = 1.0 by default so left/right borders stay edge-to-edge!),
+  // with vertical auto-fit (scaleY <= 1.0) anchored strictly at the top of A4.
+  const sx = scaleX;
+  const sy = scaleY;
   const anchorX = A4_WIDTH / 2;
   const anchorY = A4_HEIGHT - topMarginPt;
   const topShift = anchorY - pageTopPdf;
-  const outerTx = anchorX + s * (offsetX - anchorX);
-  const outerTy = anchorY + s * (topShift - anchorY);
-  const out = [`q\n${fmtNum(s)} 0 0 ${fmtNum(s)} ${fmtNum(outerTx)} ${fmtNum(outerTy)} cm\n`];
+  const outerTx = anchorX + sx * (offsetX - anchorX);
+  const outerTy = anchorY + sy * (topShift - anchorY);
+  const out = [`q\n${fmtNum(sx)} 0 0 ${fmtNum(sy)} ${fmtNum(outerTx)} ${fmtNum(outerTy)} cm\n`];
   let operands = [];
 
   for (let i = 0; i < tokens.length; i++) {
@@ -794,9 +796,9 @@ async function analyzePage(pdfjsPage, layoutOpts = {}) {
     maxX = Math.max(maxX, tr[4] + (item.width || 0));
 
     const baselineScreenY = viewTop - tr[5];
-    const ascent = itemHeight * 0.92;
-    const descent = itemHeight * 0.28;
-    protectRange(mask, baselineScreenY - ascent, baselineScreenY + descent, 1.5);
+    const ascent = itemHeight * 0.80;
+    const descent = itemHeight * 0.22;
+    protectRange(mask, baselineScreenY - ascent, baselineScreenY + descent, 0.7);
   }
 
   // 2. Walk operator list for vector lines, borders, filled boxes, curves, and images
@@ -828,7 +830,7 @@ async function analyzePage(pdfjsPage, layoutOpts = {}) {
   const handleStroke = () => {
     if (isNearWhite(state.strokeColor)) return;
     const scale = Math.max(0.5, Math.hypot(state.ctm[0], state.ctm[1]));
-    const pad = Math.max(1.8, (state.lineWidth * scale) / 2 + 0.8);
+    const pad = Math.max(0.9, (state.lineWidth * scale) / 2 + 0.35);
     const segs = getPathScreenSegments(pendingSubpaths, state.ctm, viewTop);
 
     for (const seg of segs) {
@@ -1131,19 +1133,23 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
         );
       }
 
-      // Optional smart proportional scale: ONLY triggers when content STILL exceeds target height
-      // after removing all blank vertical spaces. Leaves font size at 100% whenever it already fits!
-      let scaleFactor = 1;
+      // Smart FULL-WIDTH vertical auto-fit:
+      // Keep scaleX = 1.0 so the document stays 100% full A4 width (no empty left/right side margins!).
+      // ONLY shrink vertically (scaleY < 1.0) when content STILL exceeds target height after removing blank spaces.
+      let scaleX = 1;
+      let scaleY = 1;
       const availableContentPt = Math.max(20, targetHeightPt - topMarginPt - 8);
       if (!plan.isEmpty && plan.compactedHeight > availableContentPt && allowScaleIfNeeded) {
-        scaleFactor = Math.max(0.2, availableContentPt / plan.compactedHeight);
+        scaleY = Math.max(0.25, availableContentPt / plan.compactedHeight);
+        // Keep full original width (no narrow box!). Only trim width gently if extreme vertical fit (< 0.45)
+        scaleX = scaleY < 0.45 ? Math.max(0.75, scaleY / 0.45 * 0.25 + 0.75) : 1;
         allFontSizesPreserved = false;
         warnings.push(
-          `Page ${i + 1} was packed too full to fit inside ${targetHeightMm} mm (${targetHeightPercent}% of A4) by blank-space removal alone, so text was automatically scaled to ${(scaleFactor * 100).toFixed(0)}% to stay strictly above the ${targetHeightPercent}% line. All content remains 100% identical.`
+          `Page ${i + 1} was packed too full to fit inside ${targetHeightMm} mm (${targetHeightPercent}% of A4) by blank-space removal alone, so vertical height was automatically adjusted to ${(scaleY * 100).toFixed(0)}% (keeping full page width & 100% identical content) to stay strictly above the ${targetHeightPercent}% line.`
         );
       }
 
-      const finalHeightPt = plan.compactedHeight * scaleFactor;
+      const finalHeightPt = plan.compactedHeight * scaleY;
       const fitsTarget = finalHeightPt + topMarginPt <= targetHeightPt + 1.5;
       const fitsUpperHalf = finalHeightPt + topMarginPt <= HALF_A4_HEIGHT - 0.5;
 
@@ -1156,7 +1162,7 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
 
         // PRIMARY ENGINE: Exact lossless single-copy content-stream rewrite (ZERO duplicate text!)
         const rewritten = !analysis.isScanned
-          ? tryRewriteContentStream(srcPdf, srcPage, pageTopPdf, mapScreenY, offsetX, topMarginPt, scaleFactor)
+          ? tryRewriteContentStream(srcPdf, srcPage, pageTopPdf, mapScreenY, offsetX, topMarginPt, scaleX, scaleY)
           : null;
 
         if (rewritten) {
@@ -1167,7 +1173,7 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
           copiedPage.setMediaBox(0, 0, A4_WIDTH, A4_HEIGHT);
           copiedPage.setCropBox(0, 0, A4_WIDTH, A4_HEIGHT);
           outPdf.addPage(copiedPage);
-          engineMode = scaleFactor < 0.999 ? 'vector-stream-scaled' : 'vector-stream-exact';
+          engineMode = scaleY < 0.999 ? 'vector-stream-scaled' : 'vector-stream-exact';
         } else {
           // FALLBACK ENGINE: Strip-clipping with embedPages (handles Form XObjects, rotated text, scanned PDFs)
           const outPage = outPdf.addPage([A4_WIDTH, A4_HEIGHT]);
@@ -1176,15 +1182,15 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
           let cursorTop = A4_HEIGHT - topMarginPt;
 
           for (const slice of plan.slices) {
-            const sliceHeight = (slice.bottom - slice.top) * scaleFactor;
+            const sliceHeight = (slice.bottom - slice.top) * scaleY;
             if (sliceHeight <= 0.1) continue;
 
             const destBottom = cursorTop - sliceHeight;
             const srcSliceTopPdf = pageTopPdf - slice.top;
-            const drawOffsetY = cursorTop - srcSliceTopPdf * scaleFactor;
-            const drawOffsetX = anchorX + scaleFactor * (offsetX - anchorX);
-            const clipLeft = Math.max(0, anchorX + scaleFactor * (offsetX + analysis.contentMinX - 8 - anchorX));
-            const clipWidth = Math.min(A4_WIDTH - clipLeft, (analysis.contentWidth + 16) * scaleFactor);
+            const drawOffsetY = cursorTop - srcSliceTopPdf * scaleY;
+            const drawOffsetX = anchorX + scaleX * (offsetX - anchorX);
+            const clipLeft = Math.max(0, anchorX + scaleX * (offsetX + analysis.contentMinX - 8 - anchorX));
+            const clipWidth = Math.min(A4_WIDTH - clipLeft, (analysis.contentWidth + 16) * scaleX);
 
             outPage.pushOperators(
               pushGraphicsState(),
@@ -1196,8 +1202,8 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
             outPage.drawPage(embeddedPage, {
               x: drawOffsetX,
               y: drawOffsetY,
-              width: srcBox.width * scaleFactor,
-              height: srcBox.height * scaleFactor,
+              width: srcBox.width * scaleX,
+              height: srcBox.height * scaleY,
             });
 
             outPage.pushOperators(popGraphicsState());
@@ -1211,7 +1217,7 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
 
       if (!fitsTarget && !allowScaleIfNeeded) {
         warnings.push(
-          `Page ${i + 1} reached its minimum lossless height of ${(plan.compactedHeight + topMarginPt).toFixed(1)} pt (${((plan.compactedHeight + topMarginPt) / MM_TO_PT).toFixed(1)} mm) after removing blank spaces — taller than your requested ${targetHeightMm} mm (${targetHeightPercent}% of A4). Font size was NOT reduced. Enable "Allow proportional fit" in Advanced Options if you want it even smaller while keeping all content identical.`
+          `Page ${i + 1} reached its minimum lossless height of ${(plan.compactedHeight + topMarginPt).toFixed(1)} pt (${((plan.compactedHeight + topMarginPt) / MM_TO_PT).toFixed(1)} mm) after removing blank spaces — taller than your requested ${targetHeightMm} mm (${targetHeightPercent}% of A4). Font size was NOT reduced. Enable "Auto-fit" in Advanced Options if you want it even smaller while keeping all content identical.`
         );
       }
 
@@ -1222,20 +1228,22 @@ export async function compactPdfToHalfA4(inputBuffer, options = {}) {
         mode: engineMode,
         original_width_pt: Number(analysis.pageWidth.toFixed(2)),
         original_height_pt: Number(analysis.pageHeight.toFixed(2)),
-        content_width_pt: Number((analysis.contentWidth * scaleFactor).toFixed(2)),
+        content_width_pt: Number((analysis.contentWidth * scaleX).toFixed(2)),
         content_height_pt: Number(finalHeightPt.toFixed(2)),
         final_percent_of_a4: Number((((finalHeightPt + topMarginPt) / A4_HEIGHT) * 100).toFixed(1)),
         target_height_pt: Number(targetHeightPt.toFixed(2)),
         target_height_mm: targetHeightMm,
         target_height_percent: targetHeightPercent,
         spacing_mode: spacingMode,
-        scale_factor: Number(scaleFactor.toFixed(3)),
+        scale_factor: Number(scaleY.toFixed(3)),
+        scale_x: Number(scaleX.toFixed(3)),
+        scale_y: Number(scaleY.toFixed(3)),
         removed_space_pt: Number(Math.max(0, analysis.pageHeight - finalHeightPt).toFixed(2)),
         removed_internal_pt: Number((plan.removedInternalPt || 0).toFixed(2)),
         bands_removed: plan.bandsRemoved,
         text_chars: analysis.textChars,
-        min_font_size_pt: analysis.minFontSize ? Number((analysis.minFontSize * scaleFactor).toFixed(2)) : null,
-        max_font_size_pt: analysis.maxFontSize ? Number((analysis.maxFontSize * scaleFactor).toFixed(2)) : null,
+        min_font_size_pt: analysis.minFontSize ? Number((analysis.minFontSize * scaleY).toFixed(2)) : null,
+        max_font_size_pt: analysis.maxFontSize ? Number((analysis.maxFontSize * scaleY).toFixed(2)) : null,
         sliceable_vertical_rules: analysis.sliceableVertRuleCount,
         fits_target: fitsTarget,
         fits_upper_half: fitsUpperHalf,
